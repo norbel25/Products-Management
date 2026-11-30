@@ -95,7 +95,7 @@ class ProductController extends Controller
 
     public function showProductsTable()
     {
-        $products = Product::with('company')->get();
+        $products = Product::with('company')->where('is_hidden', 0)->get();
         return view('products', ['products' => $products]);
     }
 
@@ -124,7 +124,7 @@ class ProductController extends Controller
         if ($request->hasFile('image')){
             $path = $request->file('image')->store('products', 'public');
         }
-        
+
         $product->save();
         return redirect('/XX_module_b/products');
     }
