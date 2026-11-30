@@ -120,8 +120,12 @@ class ProductController extends Controller
         $product->net_content_weight = request('net_content_weight');
         $product->weight_unit = request('weight_unit');
         $product->is_hidden = request('is_hidden') ? true : false;
-        $product->save();
 
+        if ($request->hasFile('image')){
+            $path = $request->file('image')->store('products', 'public');
+        }
+        
+        $product->save();
         return redirect('/XX_module_b/products');
     }
 

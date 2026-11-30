@@ -19,7 +19,9 @@
 <body>
     <h1>Create New Product</h1>
 
-    <form action="/XX_module_b/products/new" method="POST">
+    <form action="/XX_module_b/products/new" method="POST" enctype="multipart/form-data">
+        @csrf
+        <input type="file" name="image" accept="image/*" placeholder="Upload Image">
         <input type="text" name="company_id" placeholder="Enter Company Id:">
         <input type="text" name="name_en" placeholder="Enter Name En">
         <br>
