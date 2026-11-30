@@ -47,5 +47,7 @@ Route::prefix('XX_module_b')->group(function () {
         Route::get('/products/new', [ProductController::class, 'createProductForm']);
         Route::post('/products/new', [ProductController::class, 'insertProduct']);
         Route::get('/products/delete/{id}', [ProductController::class, 'deleteProduct']);
+        Route::get('/products/{gtin}', [ProductController::class, 'showProduct']);
+        Route::put('/products/{gtin}', [ProductController::class, 'updateProduct']);
     });
 });
