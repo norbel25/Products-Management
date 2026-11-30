@@ -107,22 +107,36 @@ class ProductController extends Controller
     
     public function insertProduct(Request $request)
     {
+        $validated = $request->validate([
+            'company_id' => 'required|exists:companies,id',
+            'name_en' => 'required|string|max:255',
+            'name_fr' => 'required|string|max:255',
+            'description_en' => 'required|string',
+            'description_fr' => 'required|string',
+            'gtin' => 'required|string|size:13,14|unique:products,gtin',
+            'brand' => 'required|string|max:255',
+            'country_of_origin' => 'required|string|max:255',
+            'gross_weight' => 'required|numeric|min:0',
+            'net_content_weight' => 'required|numeric|min:0',
+            'weight_unit' => 'required|string|max:50',
+            'image' => 'nullable|image|max:2048'
+        ]);
         $product = new Product();
-        $product->company_id = request('company_id');
-        $product->name_en = request('name_en');
-        $product->name_fr = request('name_fr');
-        $product->description_en = request('description_en');
-        $product->description_fr = request('description_fr');
-        $product->gtin = request('gtin');
-        $product->brand = request('brand');
-        $product->country_of_origin = request('country_of_origin');
-        $product->gross_weight = request('gross_weight');
-        $product->net_content_weight = request('net_content_weight');
-        $product->weight_unit = request('weight_unit');
-        $product->is_hidden = request('is_hidden') ? true : false;
+        $product->company_id = $validated['company_id'];
+        $product->name_en = $validated['name_en'];
+        $product->name_fr = $validated['name_fr'];
+        $product->description_en = $validated['description_en'];
+        $product->description_fr = $validated['description_fr'];
+        $product->gtin = $validated['gtin'];
+        $product->brand = $validated['brand'];
+        $product->country_of_origin = $validated['country_of_origin'];
+        $product->gross_weight = $validated['gross_weight'];
+        $product->net_content_weight = $validated['net_content_weight'];
+        $product->weight_unit = $validated['weight_unit'];
+        $product->is_hidden = $request->boolean('is_hidden');
 
         if ($request->hasFile('image')){
-            $path = $request->file('image')->store('products', 'public');
+            $product->image_path = $request->file('image')->store('products', 'public');
         }
 
         $product->save();
