@@ -13,6 +13,7 @@
     <h1>Manage Products</h1>
     <div style="display:flex; justify-content: space-between;">
         <a href="/XX_module_b/products/new">Add New Product</a>
+        <a href="/XX_module_b/companies">Manage Companies</a>
     </div>
     <table>
         <thead>

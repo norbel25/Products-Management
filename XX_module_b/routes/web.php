@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CompanyController;
 use App\Http\Middleware\AdminAuth;
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +36,13 @@ Route::prefix('XX_module_b')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 
     Route::middleware([AdminAuth::class])->group(function () {
+        Route::get('/management', function () {
+            return view('admin_select');
+        });
+        Route::get('/companies', [CompanyController::class, 'showDataTable']);
+        Route::get('/companies/update/{id}', [CompanyController::class, 'showUpdateCompany']);
+        Route::put('/companies/update/{id}', [CompanyController::class, 'updateCompany']);
+
         Route::get('/products', [ProductController::class, 'showProductsTable']);
         Route::get('/products/new', [ProductController::class, 'createProductForm']);
         Route::post('/products/new', [ProductController::class, 'insertProduct']);
