@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use App\Models\Product;
 use App\Models\Company;
 
@@ -93,35 +95,30 @@ class ProductController extends Controller
         return response()->json($this->formatProduct($product));
     }
 
-    public function showProductsTable()
+    private function validateProduct(Request $request, ?Product $product = null): array
     {
-        $products = Product::with('company')->where('is_hidden', 0)->get();
-        return view('products', ['products' => $products]);
-    }
-
-    public function createProductForm()
-    {
-        $companies = Company::all();
-        return view('products_insert', ['companies' => $companies]);
-    }
-
-    public function insertProduct(Request $request)
-    {
-        $validated = $request->validate([
+        return $request->validate([
             'company_id' => 'required|exists:companies,id',
             'name_en' => 'required|string|max:255',
             'name_fr' => 'required|string|max:255',
             'description_en' => 'required|string',
             'description_fr' => 'required|string',
-            'gtin' => 'required|string|size:13,14|unique:products,gtin',
+            'gtin' => [
+                'required',
+                'digits_between:13,14',
+                Rule::unique('products', 'gtin')->ignore($product?->id),
+            ],
             'brand' => 'required|string|max:255',
             'country_of_origin' => 'required|string|max:255',
             'gross_weight' => 'required|numeric|min:0',
             'net_content_weight' => 'required|numeric|min:0',
             'weight_unit' => 'required|string|max:50',
-            'image' => 'nullable|image|max:2048'
+            'image' => 'nullable|image|max:2048',
         ]);
-        $product = new Product();
+    }
+
+    private function assignProductAttributes(Product $product, array $validated, Request $request): void
+    {
         $product->company_id = $validated['company_id'];
         $product->name_en = $validated['name_en'];
         $product->name_fr = $validated['name_fr'];
@@ -136,17 +133,62 @@ class ProductController extends Controller
         $product->is_hidden = $request->boolean('is_hidden');
 
         if ($request->hasFile('image')) {
+            if ($product->image_path) {
+                Storage::disk('public')->delete($product->image_path);
+            }
             $product->image_path = $request->file('image')->store('products', 'public');
+        } elseif ($request->boolean('remove_image') && $product->image_path) {
+            Storage::disk('public')->delete($product->image_path);
+            $product->image_path = null;
         }
+    }
 
+    public function showProductsTable()
+    {
+        $products = Product::with('company')->get();
+        return view('products', ['products' => $products]);
+    }
+
+    public function createProductForm()
+    {
+        $companies = Company::all();
+        return view('products_insert', ['companies' => $companies]);
+    }
+
+    public function insertProduct(Request $request)
+    {
+        $validated = $this->validateProduct($request);
+
+        $product = new Product();
+        $this->assignProductAttributes($product, $validated, $request);
         $product->save();
-        return redirect('/XX_module_b/products');
+
+        return redirect('/XX_module_b/products')->with('status', 'Product created.');
     }
 
     public function deleteProduct($id)
     {
         $product = Product::findOrFail($id);
+
+        if (!$product->is_hidden) {
+            return redirect('/XX_module_b/products')
+                ->with('error', 'Only hidden products can be permanently deleted.');
+        }
+
+        if ($product->image_path) {
+            Storage::disk('public')->delete($product->image_path);
+        }
+
         $product->delete();
+
+        return redirect('/XX_module_b/products')->with('status', 'Product permanently deleted.');
+    }
+
+    public function toggleHidden($gtin)
+    {
+        $product = Product::where('gtin', $gtin)->firstOrFail();
+        $product->is_hidden = !$product->is_hidden;
+        $product->save();
 
         return redirect('/XX_module_b/products');
     }
@@ -173,42 +215,11 @@ class ProductController extends Controller
     public function updateProduct(Request $request, $gtin)
     {
         $product = Product::where('gtin', $gtin)->firstOrFail();
+        $validated = $this->validateProduct($request, $product);
 
-        $validated = $request->validate([
-            'gtin' => 'required|digits_between:13,14|unique:products,gtin,' . $product->id,
-            'company_id' => 'required|exists:companies,id',
-            'name_en' => 'required|string|max:255',
-            'name_fr' => 'required|string|max:255',
-            'description_en' => 'required|string',
-            'description_fr' => 'required|string',
-            'brand' => 'required|string|max:255',
-            'country_of_origin' => 'required|string|max:255',
-            'gross_weight' => 'required|numeric|min:0',
-            'net_content_weight' => 'required|numeric|min:0',
-            'weight_unit' => 'required|string|max:50',
-            'image' => 'nullable|image|max:2048'
-        ]);
-
-        $product->company_id = $validated['company_id'];
-        $product->name_en = $validated['name_en'];
-        $product->name_fr = $validated['name_fr'];
-        $product->description_en = $validated['description_en'];
-        $product->description_fr = $validated['description_fr'];
-        $product->brand = $validated['brand'];
-        $product->country_of_origin = $validated['country_of_origin'];
-        $product->gross_weight = $validated['gross_weight'];
-        $product->net_content_weight = $validated['net_content_weight'];
-        $product->weight_unit = $validated['weight_unit'];
-
-        if ($request->hasFile('image')) {
-            $product->image_path = $request->file('image')->store('products', 'public');
-        }
-        else if ($request->input('remove_image')) {
-            $product->image_path = null;
-        }
-        $product->is_hidden = $request->boolean('is_hidden');
+        $this->assignProductAttributes($product, $validated, $request);
         $product->save();
 
-        return redirect('/XX_module_b/products');
+        return redirect('/XX_module_b/products')->with('status', 'Product updated.');
     }
 }

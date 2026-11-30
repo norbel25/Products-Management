@@ -11,6 +11,12 @@
 </head>
 <body>
     <h1>Manage Products</h1>
+    @if(session('status'))
+        <p style="color: green;">{{ session('status') }}</p>
+    @endif
+    @if(session('error'))
+        <p style="color: red;">{{ session('error') }}</p>
+    @endif
     <div style="display:flex; justify-content: space-between;">
         <a href="/XX_module_b/products/new">Add New Product</a>
         <a href="/XX_module_b/companies">Manage Companies</a>
@@ -24,6 +30,7 @@
                 <th>Company</th>
                 <th>Status</th>
                 <th>Action</th>
+                <th>Visibility</th>
                 <th>Delete</th>
             </tr>
         </thead>
@@ -45,7 +52,17 @@
                     <a href="/XX_module_b/products/{{ $product->gtin }}">Edit / View</a>
                 </td>
                 <td>
-                    <a href="/XX_module_b/products/delete/{{ $product->id }}">Delete</a>
+                    <form action="/XX_module_b/products/{{ $product->gtin }}/toggle-hidden" method="POST" style="display:inline;">
+                        @csrf
+                        <button type="submit">{{ $product->is_hidden ? 'Unhide' : 'Hide' }}</button>
+                    </form>
+                </td>
+                <td>
+                    @if($product->is_hidden)
+                        <a href="/XX_module_b/products/delete/{{ $product->id }}" style="color: red;">Delete</a>
+                    @else
+                        <span style="color: #888;">Hide to delete</span>
+                    @endif
                 </td>
             </tr>
             @endforeach

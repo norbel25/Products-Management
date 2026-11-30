@@ -49,5 +49,6 @@ Route::prefix('XX_module_b')->group(function () {
         Route::get('/products/delete/{id}', [ProductController::class, 'deleteProduct']);
         Route::get('/products/{gtin}', [ProductController::class, 'showProduct']);
         Route::put('/products/{gtin}', [ProductController::class, 'updateProduct']);
+        Route::post('/products/{gtin}/toggle-hidden', [ProductController::class, 'toggleHidden']);
     });
 });
