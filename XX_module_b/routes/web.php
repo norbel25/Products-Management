@@ -1,0 +1,43 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\AuthController;
+use App\Http\Middleware\AdminAuth;
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "web" middleware group. Make something great!
+|
+*/
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+
+    
+Route::prefix('XX_module_b')->group(function () {
+    Route::get('/products.json', [ProductController::class, 'getProductsJson']);
+    Route::get('/products/{gtin}.json', [ProductController::class, 'getProductByGtin']);
+    Route::get('/login', function () {
+        return view('login');
+    });
+
+
+    Route::get("/validation", [ProductController::class, 'showValidation']);
+    Route::get("/product_page", [ProductController::class, 'showProductPage']);
+
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware([AdminAuth::class])->group(function () {
+        Route::get('/products', [ProductController::class, 'showProductsTable']);
+        Route::get('/products/new', [ProductController::class, 'createProductForm']);
+        Route::post('/products/new', [ProductController::class, 'insertProduct']);
+        Route::get('/products/delete/{id}', [ProductController::class, 'deleteProduct']);
+    });
+});
