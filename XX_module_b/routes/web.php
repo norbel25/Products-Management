@@ -30,8 +30,10 @@ Route::prefix('XX_module_b')->group(function () {
     });
 
 
-    Route::get("/validation", [ProductController::class, 'showValidation']);
-    Route::get("/product_page", [ProductController::class, 'showProductPage']);
+    Route::get('/validation', [ProductController::class, 'showValidation']);
+    Route::post('/validation', [ProductController::class, 'verifyBulkGtins']);
+    Route::get('/01/{gtin}', [ProductController::class, 'showPublicProduct']);
+    Route::get('/product_page', [ProductController::class, 'showProductPage']);
 
     Route::post('/login', [AuthController::class, 'login']);
 
@@ -40,8 +42,14 @@ Route::prefix('XX_module_b')->group(function () {
             return view('admin_select');
         });
         Route::get('/companies', [CompanyController::class, 'showDataTable']);
+        Route::get('/companies/deactivated', [CompanyController::class, 'showDeactivated']);
+        Route::get('/companies/new', [CompanyController::class, 'createCompanyForm']);
+        Route::post('/companies/new', [CompanyController::class, 'insertCompany']);
         Route::get('/companies/update/{id}', [CompanyController::class, 'showUpdateCompany']);
         Route::put('/companies/update/{id}', [CompanyController::class, 'updateCompany']);
+        Route::post('/companies/{id}/deactivate', [CompanyController::class, 'deactivateCompany']);
+        Route::post('/companies/{id}/activate', [CompanyController::class, 'activateCompany']);
+        Route::get('/companies/{id}', [CompanyController::class, 'showCompany']);
 
         Route::get('/products', [ProductController::class, 'showProductsTable']);
         Route::get('/products/new', [ProductController::class, 'createProductForm']);

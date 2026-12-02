@@ -64,7 +64,7 @@
                     <p class="p-lang">EN/FR</p>
                     <p>{{ $product->name_en }}</p>
                     <img class="image"
-                        src="{{ asset('storage/' . ($product->image_url ?? 'products/placeholder.jpg')) }}"
+                        src="{{ asset('storage/' . ($product->image_path ?: 'products/placeholder.jpg')) }}"
                         alt="Product Image">
                     <br>
                     <p>{{ $product->gtin }}</p>

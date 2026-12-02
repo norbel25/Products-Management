@@ -195,13 +195,60 @@ class ProductController extends Controller
 
     public function showValidation()
     {
-        $products = Product::with('company')->get();
-        return view('validation', ['products' => $products]);
+        return view('validation', [
+            'rawInput' => '',
+            'results' => null,
+            'allValid' => false,
+        ]);
+    }
+
+    public function verifyBulkGtins(Request $request)
+    {
+        $rawInput = (string) $request->input('gtins', '');
+        $lines = preg_split('/\r\n|\r|\n/', $rawInput);
+        $gtins = array_values(array_filter(array_map('trim', $lines), fn ($line) => $line !== ''));
+
+        $validLookup = [];
+        if (!empty($gtins)) {
+            $validGtins = Product::whereIn('gtin', $gtins)
+                ->where('is_hidden', 0)
+                ->pluck('gtin')
+                ->all();
+            $validLookup = array_flip($validGtins);
+        }
+
+        $results = array_map(fn ($gtin) => [
+            'gtin' => $gtin,
+            'valid' => isset($validLookup[$gtin]),
+        ], $gtins);
+
+        $allValid = !empty($results) && collect($results)->every(fn ($row) => $row['valid']);
+
+        return view('validation', [
+            'rawInput' => $rawInput,
+            'results' => $results,
+            'allValid' => $allValid,
+        ]);
+    }
+
+    public function showPublicProduct(Request $request, $gtin)
+    {
+        $product = Product::with('company')
+            ->where('gtin', $gtin)
+            ->where('is_hidden', 0)
+            ->firstOrFail();
+
+        $lang = $request->query('lang') === 'fr' ? 'fr' : 'en';
+
+        return view('public_product', [
+            'product' => $product,
+            'lang' => $lang,
+        ]);
     }
 
     public function showProductPage()
     {
-        $products = Product::with('company')->get();
+        $products = Product::with('company')->where('is_hidden', 0)->get();
         return view('product_page', ['products' => $products]);
     }
 
